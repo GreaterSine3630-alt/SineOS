@@ -1,0 +1,43 @@
+﻿<Project Sdk="Cosmos.Sdk/3.0.105">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!-- Core kernel packages -->
+  <ItemGroup>
+    <PackageReference Include="Cosmos.Kernel" Version="3.0.105" />
+    <PackageReference Include="Cosmos.Kernel.System" Version="3.0.105" />
+  </ItemGroup>
+	<!-- Creates a 64 MB raw virtual disk image on build if it doesn't exist yet -->
+	<Target Name="CreateVirtualDisk" BeforeTargets="Build" Condition="!Exists('$(OutputPath)sineos_disk.img')">
+		<MakeDir Directories="$(OutputPath)" />
+		<CreateRawDiskTask FilePath="$(OutputPath)sineos_disk.img" SizeInMB="64" />
+		<Message Text="Created 64MB virtual disk at $(OutputPath)sineos_disk.img" Importance="high" />
+		<PropertyGroup>
+			<CosmosQemuArgs>-drive file="$(OutputPath)sineos_disk.img",format=raw</CosmosQemuArgs>
+			<QemuArgs>-drive file="$(OutputPath)sineos_disk.img",format=raw</QemuArgs>
+		</PropertyGroup>
+
+	</Target>
+
+	<UsingTask TaskName="CreateRawDiskTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<FilePath ParameterType="System.String" Required="true" />
+			<SizeInMB ParameterType="System.Int32" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.IO" />
+			<Code Type="Fragment" Language="cs">
+				<![CDATA[
+          using (var fs = new FileStream(FilePath, FileMode.CreateNew, FileAccess.Write))
+          {
+              fs.SetLength((long)SizeInMB * 1024 * 1024);
+          }
+        ]]>
+			</Code>
+		</Task>
+	</UsingTask>
+
+</Project>

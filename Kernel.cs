@@ -38,6 +38,7 @@ namespace SineOS
                 Console.WriteLine("=========================================");
                 Console.WriteLine("          Welcome to SineOS v1.0         ");
                 Console.WriteLine("=========================================");
+                Console.WriteLine("If you haven't already, mount your disk using vfs mount [disknumber].\nYou should mount it so that SineOS can be installed.");
                 Console.ResetColor();
 
                 if (_isMounted)
@@ -69,6 +70,8 @@ namespace SineOS
         {
             try
             {
+                
+
                 foreach (var m in VfsManager.Mounts)
                 {
                     if (m.MountPoint != "/" && !string.IsNullOrEmpty(m.MountPoint))
@@ -258,6 +261,13 @@ namespace SineOS
                 case "breakout": GameEngine.PlayBreakoutDemo(); break;
                 case "dodger": GameEngine.PlaySpaceDodgerDemo(); break;
                 case "3dracer": Shapes3D.Play3DRacerDemo(); break;
+                case "edit":
+                case "nano":
+                    if (args.Length == 0)
+                        Console.WriteLine("Usage: edit <filename>");
+                    else
+                        TextEditor.Run(ResolvePath(args[0]));
+                    break;
 
                 case "echo":
                     Console.WriteLine(args.Length == 0 ? "Usage: echo <text>" : string.Join(" ", args));
@@ -344,12 +354,41 @@ namespace SineOS
                 case "shutdown": HandleShutdown(args); break;
                 case "matrix":
                 case "42": RunSecretMatrix(); break;
+                case "basic":
+                    SineBasic.RunInteractive(args.Length > 0 ? ResolvePath(args[0]) : null);
+                    break;
+
+                case "compile":
+                    if (args.Length < 1)
+                        Console.WriteLine("Usage: compile <source.bas> [output.sbx]");
+                    else
+                    {
+                        string src = ResolvePath(args[0]);
+                        string dst = args.Length > 1 ? ResolvePath(args[1]) : Path.ChangeExtension(src, ".sbx");
+                        SineBasic.CompileFileToSbx(src, dst);
+                    }
+                    break;
+
+                case "exec":
+                case "run":
+                    if (args.Length < 1)
+                        Console.WriteLine("Usage: exec <program.sbx>");
+                    else
+                        SineBasic.RunSbxExecutable(ResolvePath(args[0]));
+                    break;
 
                 default:
+                    string directSbx = ResolvePath(cmd.EndsWith(".sbx") ? cmd : cmd + ".sbx");
+                    if (File.Exists(directSbx))
+                    {
+                        SineBasic.RunSbxExecutable(directSbx);
+                        break;
+                    }
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.WriteLine("Unknown command: '" + cmd + "'. Type 'help'.");
                     Console.ResetColor();
                     break;
+
             }
         }
 
@@ -493,6 +532,11 @@ namespace SineOS
                     break;
                 case "rm":
                     if (args.Length > 1) { string rp = ResolvePath(args[1]); if (File.Exists(rp)) { File.Delete(rp); Console.WriteLine("Deleted."); } }
+                    break;
+                case "mount":
+                    int DiskNo = int.Parse(args[1]);
+              
+                    Mount.MountDatStuff(DiskNo);
                     break;
             }
         }
@@ -771,9 +815,9 @@ namespace SineOS
                 "................................................................................................",
                 "........................................................................BBBB....................",
                 ".....................?..................................................BBBB...........F........",
-                ".....................................BBB?BBB...........................................F........",
+                ".....................................BBB?BBB......?....................................F........",
                 "................?........B?B?B.........................................................F........",
-                "....................................................PP.................................F........",
+                ".......................................................................................F........",
                 ".......................................PP...........PP.................................F........",
                 ".........................PP............PP...........PP..........B?B....................F........",
                 "...........E.............PP.....E......PP....E......PP...................E.............F........",
@@ -934,7 +978,10 @@ namespace SineOS
             Console.WriteLine("\r[####################] " + msg + "          ");
             return true;
         }
-
+        private void RunGame()
+        {
+            
+        }
         private void RunStopwatch()
         {
             Console.WriteLine("[SPACE] Pause/Resume | [L] Lap | [ESC] Stop");
